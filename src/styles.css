@@ -1,0 +1,180 @@
+:root {
+  --void: #050505;
+  --signal: #f4f4f0;
+  --signal-dim: rgba(244, 244, 240, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--void);
+  color: var(--signal);
+  font-family: 'IBM Plex Mono', 'Menlo', 'Monaco', 'Courier New', monospace;
+  overflow: hidden;
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+}
+
+canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+
+.ui-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ui-overlay .corner {
+  position: absolute;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--signal-dim);
+  padding: 18px 22px;
+  mix-blend-mode: screen;
+}
+.ui-overlay .corner.tl { top: 0; left: 0; }
+.ui-overlay .corner.tr { top: 0; right: 0; text-align: right; }
+.ui-overlay .corner.bl { bottom: 0; left: 0; }
+.ui-overlay .corner.br { bottom: 0; right: 0; text-align: right; }
+
+/* Block copy in the top-right corner. Slightly wider than other corners
+   so the long sentence wraps cleanly; still feels like CRT broadcast OSD.
+   Single-paragraph layout with line-height controlling ALL vertical
+   rhythm — natural word-wraps and explicit <br/>s share the same gap. */
+.ui-overlay .corner.tr.corner-copy {
+  max-width: 360px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  line-height: 1.95;           /* roomy + uniform between every visual line */
+  text-transform: none;        /* keep sentence case */
+  padding: 20px 24px;
+  /* Hidden until the camera intro finishes — App.jsx adds the
+     `.is-visible` class once `introComplete` flips true. */
+  opacity: 0;
+  transition: opacity 0.8s ease 0.15s;
+}
+.ui-overlay .corner.tr.corner-copy.is-visible {
+  opacity: 1;
+}
+.ui-overlay .corner.corner-copy p { margin: 0; }
+/* The Extra Good Studio link needs pointer events explicitly enabled,
+   because the overlay container disables them. */
+.ui-overlay .corner-link {
+  color: #ffd1ec;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.ui-overlay .corner-link:hover { color: #ffffff; }
+
+/* REC indicator was removed from the UI — its rules and keyframes were
+   deleted to keep the stylesheet clean. The physical green/red indicator
+   lights now live on the TV body itself (see CRTTV.jsx). */
+
+/* .hint rules were removed — the bottom-of-screen "drag to orbit …"
+   overlay was deleted per user feedback. */
+
+.loader {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--signal-dim);
+  z-index: 10;
+}
+
+/* Subtle global vignette so the void deepens at the edges. Lower opacity
+   now that the backdrop provides its own atmospheric falloff. */
+.vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.55) 100%);
+  z-index: 1;
+  mix-blend-mode: multiply;
+}
+
+/* --- Intro static overlay ---
+   Two values drive the dissolve, both set per frame by App.jsx:
+     --static-opacity       overall multiplier (kept near 1 for most of the intro)
+     --static-mask-radius   percentage; radial mask edge — visible inside this
+                            ring, fades to transparent over a fixed band.
+   The mask shrinks from ~120% (covers everything) to negative (gone),
+   making the static dissolve from the OUTER edges inward while the centre
+   lingers until it hands off to the TV's own screen content.
+*/
+.intro-static {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  opacity: var(--static-opacity, 1);
+  transition: opacity 0.16s linear;
+  overflow: hidden;
+  --static-mask-radius: 120%;
+  -webkit-mask-image: radial-gradient(
+    circle at center,
+    black 0%,
+    black var(--static-mask-radius),
+    transparent calc(var(--static-mask-radius) + 18%)
+  );
+  mask-image: radial-gradient(
+    circle at center,
+    black 0%,
+    black var(--static-mask-radius),
+    transparent calc(var(--static-mask-radius) + 18%)
+  );
+}
+.intro-static canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: contrast(1.05) brightness(1.05);
+}
+.intro-static__scanlines {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0,0,0,0.0) 0px,
+    rgba(0,0,0,0.0) 2px,
+    rgba(0,0,0,0.45) 3px,
+    rgba(0,0,0,0.0) 4px
+  );
+  mix-blend-mode: multiply;
+}
+.intro-static__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,0.75) 100%);
+}
+
+@media (max-width: 720px) {
+  .ui-overlay .corner { font-size: 9px; padding: 12px 14px; }
+}
